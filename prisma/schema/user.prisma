@@ -3,6 +3,7 @@ model User {
   name          String
   email         String
   emailVerified Boolean   @default(false)
+  role          Role      @default(TENANT)
   image         String?
   createdAt     DateTime  @default(now())
   updatedAt     DateTime  @updatedAt

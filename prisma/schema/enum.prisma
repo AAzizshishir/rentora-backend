@@ -1,0 +1,6 @@
+// User Roles
+enum Role {
+  ADMIN
+  LANDLORD
+  TENANT
+}

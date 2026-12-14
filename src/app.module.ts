@@ -2,17 +2,19 @@ import { Module } from '@nestjs/common';
 import { AppController } from './app.controller.js';
 import { AppService } from './app.service.js';
 import { AuthModule } from '@thallesp/nestjs-better-auth';
-import { auth } from './lib/auth.js';
+import { createAuth } from './lib/auth.js';
+import { PrismaModule } from './prisma/prisma.module.js';
+import { ConfigModule } from '@nestjs/config';
+import { PrismaService } from './prisma/prisma.service.js';
 
 @Module({
   imports: [
-    AuthModule.forRoot({
-      auth,
-      bodyParser: {
-        json: { limit: '2mb' },
-        urlencoded: { limit: '2mb', extended: true },
-        rawBody: true,
-      },
+    ConfigModule.forRoot({ isGlobal: true }),
+    PrismaModule,
+    AuthModule.forRootAsync({
+      imports: [PrismaModule],
+      inject: [PrismaService],
+      useFactory: (prisma: PrismaService) => ({ auth: createAuth(prisma) }),
     }),
   ],
   controllers: [AppController],

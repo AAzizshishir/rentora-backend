@@ -6,6 +6,7 @@ import { createAuth } from './lib/auth.js';
 import { PrismaModule } from './prisma/prisma.module.js';
 import { ConfigModule } from '@nestjs/config';
 import { PrismaService } from './prisma/prisma.service.js';
+import { LandlordApplicationModule } from './landlord-application/landlord-application.module.js';
 
 @Module({
   imports: [
@@ -16,6 +17,7 @@ import { PrismaService } from './prisma/prisma.service.js';
       inject: [PrismaService],
       useFactory: (prisma: PrismaService) => ({ auth: createAuth(prisma) }),
     }),
+    LandlordApplicationModule,
   ],
   controllers: [AppController],
   providers: [AppService],

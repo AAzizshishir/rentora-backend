@@ -10,6 +10,9 @@ model User {
   sessions      Session[]
   accounts      Account[]
 
+  landlordApplications LandlordApplication[] @relation("LandlordApplicationApplicant")
+  reviewedLandlordApplications LandlordApplication[] @relation("LandlordApplicationReviewer")
+
   @@unique([email])
   @@map("user")
 }

@@ -11,6 +11,7 @@ import { LandlordApplicationStatus } from '../generated/prisma/enums.js';
 export class LandlordApplicationService {
   constructor(private readonly prisma: PrismaService) {}
 
+  // Create a new landlord application by a user.
   async create(applicantId: string, dto: CreateLandlordApplicationDto) {
     const user = await this.prisma.user.findUnique({
       where: { id: applicantId },
@@ -51,5 +52,31 @@ export class LandlordApplicationService {
         applicant_id: applicantId,
       },
     });
+  }
+
+  // Find all landlord applications (admin only).
+  findAll() {
+    return this.prisma.landlordApplication.findMany({
+      orderBy: { created_at: 'desc' },
+    });
+  }
+
+  // Find the most recent landlord application of the logged-in user.
+  findMine(applicantId: string) {
+    this.prisma.landlordApplication.findFirst({
+      where: { applicant_id: applicantId },
+      orderBy: { created_at: 'desc' },
+    });
+  }
+
+  // Find a specific landlord application by ID (admin only).
+  async findOne(id: string) {
+    const application = await this.prisma.landlordApplication.findUnique({
+      where: { id },
+    });
+    if (!application) {
+      throw new NotFoundException('Application not found');
+    }
+    return application;
   }
 }

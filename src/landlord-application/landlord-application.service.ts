@@ -1,4 +1,5 @@
 import {
+  BadRequestException,
   ConflictException,
   Injectable,
   NotFoundException,
@@ -6,6 +7,7 @@ import {
 import { PrismaService } from '../prisma/prisma.service.js';
 import { CreateLandlordApplicationDto } from './dto/create-landlord-application.dto.js';
 import { LandlordApplicationStatus } from '../generated/prisma/enums.js';
+import { RejectLandlordApplicationDto } from './dto/reject-landlord-application.dto.js';
 
 @Injectable()
 export class LandlordApplicationService {
@@ -78,5 +80,66 @@ export class LandlordApplicationService {
       throw new NotFoundException('Application not found');
     }
     return application;
+  }
+
+  async approve(id: string, adminId: string) {
+    const application = await this.findOne(id); // throws 404 if missing
+    this.assertPending(application.status);
+
+    const [updated] = await this.prisma.$transaction([
+      this.prisma.landlordApplication.update({
+        where: { id },
+        data: {
+          status: LandlordApplicationStatus.approved,
+          reviewed_by_id: adminId,
+        },
+      }),
+      // promote the applicant (adjust to your user model)
+      this.prisma.user.update({
+        where: { id: application.applicant_id },
+        data: { role: 'LANDLORD' },
+      }),
+    ]);
+
+    return updated;
+  }
+
+  async reject(id: string, adminId: string, dto: RejectLandlordApplicationDto) {
+    const application = await this.findOne(id);
+    this.assertPending(application.status);
+
+    return this.prisma.landlordApplication.update({
+      where: { id },
+      data: {
+        status: LandlordApplicationStatus.rejected,
+        reviewed_by_id: adminId,
+        rejection_reason: dto.rejection_reason,
+      },
+    });
+  }
+
+  async cancelMine(applicantId: string) {
+    const application = await this.prisma.landlordApplication.findFirst({
+      where: {
+        applicant_id: applicantId,
+        status: LandlordApplicationStatus.pending,
+      },
+      select: { id: true },
+    });
+
+    if (!application) {
+      throw new NotFoundException('You have no pending application to cancel');
+    }
+
+    return this.prisma.landlordApplication.update({
+      where: { id: application.id },
+      data: { status: LandlordApplicationStatus.cancelled },
+    });
+  }
+
+  private assertPending(status: LandlordApplicationStatus) {
+    if (status !== LandlordApplicationStatus.pending) {
+      throw new BadRequestException(`Application is already ${status}`);
+    }
   }
 }
